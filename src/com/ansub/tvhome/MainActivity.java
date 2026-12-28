@@ -371,10 +371,13 @@ public class MainActivity extends Activity {
         int col = 0;
         boolean store = !apps.contains(PLAY_STORE) && launchIntent(pm, PLAY_STORE) != null;
         List<TvInputInfo> inputs = hdmiInputs();
-        int room = PER_ROW - 2 - (store ? 1 : 0);
+        final String av = avInputId(); // the AV tile, when the TV has an AV input
+        int room = PER_ROW - 2 - (store ? 1 : 0) - (av != null ? 1 : 0);
         if (inputs.size() > room) inputs = inputs.subList(0, room);
         if (store)
             addTile(root, PLAY_STORE, "Play Store", null, LineIcon.PLAY, null, m + col++ * (w + g), bottomTop, w, h);
+        if (av != null)
+            addTile(root, av, "AV", null, LineIcon.HDMI, null, m + col++ * (w + g), bottomTop, w, h);
         for (TvInputInfo in : inputs)
             addTile(root, in.getId(), inputLabel(in), null, LineIcon.HDMI, null, m + col++ * (w + g), bottomTop, w, h);
         addTile(root, SETTINGS, Strings.t("Settings"), null, LineIcon.SETTINGS, null, m + col++ * (w + g), bottomTop, w, h);
@@ -564,6 +567,8 @@ public class MainActivity extends Activity {
     private void openInput(String id) {
         Intent view = new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(id));
         List<Intent> tries = new ArrayList<>();
+        // AV: let the TV pick the app. This is what was tested on this TV with adb.
+        if (id.contains(".composite.")) tries.add(new Intent(view));
         ResolveInfo def = getPackageManager().resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY);
         if (def != null && def.activityInfo != null && INPUT_PLAYER.equals(def.activityInfo.packageName))
             tries.add(new Intent(view).setClassName(INPUT_PLAYER, def.activityInfo.name));
@@ -976,6 +981,16 @@ public class MainActivity extends Activity {
             if (best == null || in.getId().compareTo(best) < 0) best = in.getId();
         }
         return best;
+    }
+
+    // The TV's AV (composite) input, or null if it has none.
+    private String avInputId() {
+        TvInputManager tim = (TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
+        if (tim == null) return null;
+        for (TvInputInfo in : tim.getTvInputList()) {
+            if (in.getType() == TvInputInfo.TYPE_COMPOSITE && in.getParentId() == null) return in.getId();
+        }
+        return null;
     }
 
     // The name set in Settings > Inputs (like "Bedroom"), else the TV's own name (like "HDMI 1").
