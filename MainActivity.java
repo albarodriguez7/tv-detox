@@ -367,21 +367,22 @@ public class MainActivity extends Activity {
             addTile(root, pkg, label, banner, null, icon, gridX(i), gridY(i), w, h);
         }
 
-        // Bottom row: Play Store, HDMI inputs, Settings and Add app, six at most.
+        // Bottom row: Play Store, AV, HDMI inputs, Settings and Add app. With more than six tiles they
+        // get narrower, so the row keeps the same total width as the app rows.
         int col = 0;
         boolean store = !apps.contains(PLAY_STORE) && launchIntent(pm, PLAY_STORE) != null;
         List<TvInputInfo> inputs = hdmiInputs();
         final String av = avInputId(); // the AV tile, when the TV has an AV input
-        int room = PER_ROW - 2 - (store ? 1 : 0) - (av != null ? 1 : 0);
-        if (inputs.size() > room) inputs = inputs.subList(0, room);
+        int count = inputs.size() + 2 + (store ? 1 : 0) + (av != null ? 1 : 0);
+        int bw = count > PER_ROW ? (PER_ROW * w + (PER_ROW - 1) * g - (count - 1) * g) / count : w;
         if (store)
-            addTile(root, PLAY_STORE, "Play Store", null, LineIcon.PLAY, null, m + col++ * (w + g), bottomTop, w, h);
+            addTile(root, PLAY_STORE, "Play Store", null, LineIcon.PLAY, null, m + col++ * (bw + g), bottomTop, bw, h);
         if (av != null)
-            addTile(root, av, "AV", null, LineIcon.HDMI, null, m + col++ * (w + g), bottomTop, w, h);
+            addTile(root, av, "AV", null, LineIcon.HDMI, null, m + col++ * (bw + g), bottomTop, bw, h);
         for (TvInputInfo in : inputs)
-            addTile(root, in.getId(), inputLabel(in), null, LineIcon.HDMI, null, m + col++ * (w + g), bottomTop, w, h);
-        addTile(root, SETTINGS, Strings.t("Settings"), null, LineIcon.SETTINGS, null, m + col++ * (w + g), bottomTop, w, h);
-        addTile(root, ADD, Strings.t("Add app"), null, LineIcon.PLUS, null, m + col * (w + g), bottomTop, w, h);
+            addTile(root, in.getId(), inputLabel(in), null, LineIcon.HDMI, null, m + col++ * (bw + g), bottomTop, bw, h);
+        addTile(root, SETTINGS, Strings.t("Settings"), null, LineIcon.SETTINGS, null, m + col++ * (bw + g), bottomTop, bw, h);
+        addTile(root, ADD, Strings.t("Add app"), null, LineIcon.PLUS, null, m + col * (bw + g), bottomTop, bw, h);
 
         // Plain icons at the top right, level with the date: any settings shortcuts picked, then the
         // network icon. Added last, so the first app keeps first focus; Up from the apps reaches them.
